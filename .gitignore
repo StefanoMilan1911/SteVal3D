@@ -1,4 +1,6 @@
 node_modules/
-data/
 .env
+.env.*
 .DS_Store
+*.log
+# MAI committare chiavi segrete (sb_secret_..., service_role, password). La chiave "publishable" in web/js/config.js è pubblica per design.

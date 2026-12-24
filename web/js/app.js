@@ -1,12 +1,10 @@
-// SteVal storefront (static site + Supabase) — needs i18n.js loaded first
+// SteVal storefront (static site + Neon) — needs i18n.js loaded first
 const $ = (s) => document.querySelector(s);
 const eur = (n) => new Intl.NumberFormat(LANG === 'it' ? 'it-IT' : 'en-IE', { style: 'currency', currency: 'EUR' }).format(n);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const safeUrl = (u) => (/^https?:\/\//i.test(u || '') ? u : '');
 
-const cfg = window.STEVAL || {};
-const sb = cfg.SUPABASE_URL && cfg.SUPABASE_ANON_KEY && window.supabase
-  ? window.supabase.createClient(cfg.SUPABASE_URL, cfg.SUPABASE_ANON_KEY) : null;
+const sb = window.STEVAL_SB; // creato in backend.js (Neon)
 
 let products = [];
 let cart = [];
@@ -176,9 +174,9 @@ $('#sendOrder').onclick = async () => {
   toast(t('orderSent'));
 };
 
-// ---------- customer accounts (Supabase Auth) ----------
-let user = null, isAdmin = false, authMode = 'in', authNote = '';
-const firstName = () => (user?.user_metadata?.full_name || '').split(' ')[0] || (user?.email || '').split('@')[0];
+// ---------- customer accounts (Neon Auth) ----------
+let user = null, isAdmin = false, authMode = 'in', authNote = '', resetToken = '';
+const firstName = () => (user?.user_metadata?.displayName || '').split(' ')[0] || (user?.email || '').split('@')[0];
 const siteRoot = () => new URL('./', location.href).href;
 
 async function refreshUser() {
@@ -193,7 +191,7 @@ function updateAccountUI() {
   $('#accBtn').setAttribute('aria-label', t('account')); $('#cartBtn').setAttribute('aria-label', t('cart')); $('#installBtn').setAttribute('aria-label', t('install'));
   if (user) { // pre-fill the order form
     if (!$('#oEmail').value) $('#oEmail').value = user.email || '';
-    if (!$('#oName').value) $('#oName').value = user.user_metadata?.full_name || '';
+    if (!$('#oName').value) $('#oName').value = user.user_metadata?.displayName || '';
   }
   if ($('#authModal').classList.contains('open')) renderAuth();
 }
@@ -205,10 +203,10 @@ function openAuth() {
 }
 const setNote = (m) => { authNote = m; const el = $('#authMsg'); if (el) { el.textContent = m; el.hidden = !m; } };
 const authMsg = (e) => {
-  const m = (e.message || '').toLowerCase();
-  if (m.includes('invalid login')) return t('authWrong');
-  if (m.includes('already')) return t('authExists');
-  if (m.includes('not confirmed')) return t('authConfirm');
+  const m = ((e.code || '') + ' ' + (e.message || '')).toLowerCase();
+  if (m.includes('invalid') && (m.includes('password') || m.includes('credential') || m.includes('login'))) return t('authWrong');
+  if (m.includes('already') || m.includes('exists')) return t('authExists');
+  if (m.includes('not confirmed') || m.includes('not verified') || m.includes('verify')) return t('authConfirm');
   if (m.includes('rate limit') || m.includes('too many')) return t('authRate');
   return t('authErr') + ' ' + (e.message || '');
 };
@@ -264,9 +262,10 @@ async function submitAuth() {
     await refreshUser(); authMode = 'account'; authNote = ''; renderAuth(); toast(t('welcome'));
   } else if (authMode === 'up') {
     if (pw.length < 8) return setNote(t('pwShort'));
-    const { data, error } = await sb.auth.signUp({ email, password: pw, options: { data: { full_name: val('aName') }, emailRedirectTo: siteRoot() } });
+    const { data, error } = await sb.auth.signUp({ email, password: pw, options: { data: { displayName: val('aName') || email.split('@')[0] }, emailRedirectTo: siteRoot() } });
+    // se Neon richiede la verifica email, la registrazione riesce ma non c'è ancora una sessione
+    if (error && /session/i.test((error.code || '') + (error.message || ''))) { authMode = 'in'; authNote = t('checkEmail'); return renderAuth(); }
     if (error) return setNote(authMsg(error));
-    if (data.user && data.user.identities && data.user.identities.length === 0) return setNote(t('authExists'));
     if (!data.session) { authMode = 'in'; authNote = t('checkEmail'); return renderAuth(); }
     await refreshUser(); authMode = 'account'; authNote = ''; renderAuth();
   } else if (authMode === 'forgot') {
@@ -275,8 +274,9 @@ async function submitAuth() {
     setNote(t('resetSent'));
   } else if (authMode === 'recovery') {
     if (pw.length < 8) return setNote(t('pwShort'));
-    const { error } = await sb.auth.updateUser({ password: pw });
-    if (error) return setNote(authMsg(error));
+    const res = await sb.auth.getBetterAuthInstance().resetPassword({ newPassword: pw, token: resetToken });
+    if (res && res.error) return setNote(authMsg(res.error));
+    history.replaceState(null, '', location.pathname); resetToken = '';
     authMode = 'account'; authNote = ''; await refreshUser(); renderAuth(); toast(t('pwUpdated'));
   }
 }
@@ -292,10 +292,12 @@ async function loadMyOrders() {
     </div>`).join('') : `<p style="color:var(--muted)">${esc(t('noMyOrders'))}</p>`;
 }
 
-if (sb) sb.auth.onAuthStateChange((ev) => {
-  if (ev === 'PASSWORD_RECOVERY') { authMode = 'recovery'; setTimeout(openAuth, 0); }
-  setTimeout(refreshUser, 0); // not awaited inside the callback (avoids a Supabase deadlock)
-});
+if (sb) sb.auth.onAuthStateChange(() => { setTimeout(refreshUser, 0); });
+// il link nell'email di reset password riporta qui con ?token=...
+{
+  const q = new URLSearchParams(location.search);
+  if (q.get('token')) { resetToken = q.get('token'); authMode = 'recovery'; setTimeout(openAuth, 0); }
+}
 $('#accBtn').onclick = openAuth;
 $('#authClose').onclick = closeAll;
 

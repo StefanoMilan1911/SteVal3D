@@ -1,20 +1,17 @@
-// SteVal admin panel (Supabase Auth + Database + Storage) — needs i18n.js loaded first
+// SteVal admin panel (Neon Auth + Data API + Object Storage) — needs i18n.js loaded first
 const $ = (s) => document.querySelector(s);
 const eur = (n) => new Intl.NumberFormat(LANG === 'it' ? 'it-IT' : 'en-IE', { style: 'currency', currency: 'EUR' }).format(n);
 const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const toast = (m) => { const el = $('#toast'); el.textContent = m; el.classList.add('show'); clearTimeout(toast.t); toast.t = setTimeout(() => el.classList.remove('show'), 2800); };
 const num = (v) => { const n = parseFloat(String(v).replace(',', '.')); return Number.isFinite(n) && n >= 0 ? n : 0; };
 
-const cfg = window.STEVAL || {};
-if (!cfg.SUPABASE_URL || !cfg.SUPABASE_ANON_KEY || !window.supabase) {
+const sb = window.STEVAL_SB; // creato in backend.js (Neon)
+if (!sb) {
   document.querySelector('main').innerHTML = `<div class="panel login"><h2>${esc(t('a_notConfTitle'))}</h2><p style="color:var(--muted)">${t('a_notConfText')}</p></div>`;
-  throw new Error('Supabase not configured');
+  throw new Error('Backend not configured');
 }
-const sb = window.supabase.createClient(cfg.SUPABASE_URL, cfg.SUPABASE_ANON_KEY);
 
-const BUCKET = 'products';
-const MARK = `/storage/v1/object/public/${BUCKET}/`;
-const pathFromUrl = (u) => { const i = u.indexOf(MARK); return i < 0 ? null : decodeURIComponent(u.slice(i + MARK.length)); };
+
 const EXT = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp', 'image/gif': 'gif' };
 
 let products = [], orders = [];
@@ -169,10 +166,7 @@ $('#pform').onsubmit = async (e) => {
   try {
     const uploaded = [];
     for (const f of newFiles) {
-      const path = `${crypto.randomUUID()}.${EXT[f.type]}`;
-      const { error } = await sb.storage.from(BUCKET).upload(path, f, { contentType: f.type, cacheControl: '31536000' });
-      if (error) throw error;
-      uploaded.push(sb.storage.from(BUCKET).getPublicUrl(path).data.publicUrl);
+      uploaded.push(await sb.uploadPhoto(f));
     }
     const kept = editing ? editing.images.filter((u) => !removeImages.includes(u)) : [];
     const row = {
@@ -187,8 +181,7 @@ $('#pform').onsubmit = async (e) => {
     const q = editing ? sb.from('products').update(row).eq('id', editing.id) : sb.from('products').insert(row);
     const { error } = await q;
     if (error) throw error;
-    const del = removeImages.map(pathFromUrl).filter(Boolean);
-    if (del.length) await sb.storage.from(BUCKET).remove(del);
+    if (removeImages.length) await sb.deletePhotos(removeImages).catch((e) => console.warn(e));
     toast(t('a_saved')); resetForm(); await refresh();
   } catch (err) { console.error(err); toast(t('a_errPrefix') + (err.message || '')); }
   $('#saveBtn').disabled = false;
@@ -213,8 +206,7 @@ function renderProducts() {
     const p = products.find((x) => x.id === b.dataset.d);
     const { error } = await sb.from('products').delete().eq('id', p.id);
     if (error) return toast(t('a_errPrefix') + error.message);
-    const del = p.images.map(pathFromUrl).filter(Boolean);
-    if (del.length) await sb.storage.from(BUCKET).remove(del);
+    if (p.images.length) await sb.deletePhotos(p.images).catch((e) => console.warn(e));
     toast(t('a_deleted')); refresh();
   });
 }
