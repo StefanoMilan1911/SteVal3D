@@ -25,8 +25,3 @@ Steval/
 └── netlify.toml            Netlify pubblica "web" + protezioni (CSP ecc.)
 ```
 
-## Aggiornare il sito
-Modifico i file in `web/`, poi `commit` + `push`: Netlify ripubblica da solo.
-
-## config.js
-`web/js/config.js` contiene solo i due indirizzi PUBBLICI di Neon (Auth e Data API). Mai password o chiavi segrete: quelle vanno solo nelle variabili d'ambiente di Netlify.
