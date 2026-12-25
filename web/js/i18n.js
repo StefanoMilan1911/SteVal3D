@@ -27,7 +27,7 @@ const I18N = {
     sendLink: 'Invia link di recupero', savePw: 'Salva password',
     checkEmail: "Controlla la tua email: ti abbiamo inviato un link per confermare l'account.",
     resetSent: "Se l'email è registrata, riceverai un link per reimpostare la password.",
-    pwUpdated: 'Password aggiornata ✓', welcome: 'Bentornato!', signedUp: 'Account creato ✓ Benvenuto!', loggedOut: 'Sei uscito dall\'account',
+    pwUpdated: 'Password aggiornata ✓', welcome: 'Bentornato!', signedUp: 'Account creato ✓ Benvenuto!', ctTitle: 'Scrivici', ctSub: 'Domande, richieste su misura o offerte? Rispondiamo via email.', ctMsgPh: 'Il tuo messaggio', ctSend: 'Invia messaggio', ctSent: 'Messaggio inviato ✓ Ti risponderemo presto', ctErr: 'Non sono riuscito a inviare. Riprova tra poco.', ctInvalid: 'Compila nome, email valida e messaggio', loggedOut: 'Sei uscito dall\'account',
     authWrong: 'Email o password errate', authExists: 'Esiste già un account con questa email',
     authConfirm: 'Prima conferma la tua email (controlla la posta)', pwShort: 'La password deve avere almeno 8 caratteri',
     authRate: 'Troppi tentativi, riprova tra qualche minuto', authErr: 'Errore:',
@@ -81,7 +81,7 @@ const I18N = {
     sendLink: 'Send reset link', savePw: 'Save password',
     checkEmail: 'Check your email: we sent you a link to confirm your account.',
     resetSent: 'If the email is registered, you will receive a link to reset your password.',
-    pwUpdated: 'Password updated ✓', welcome: 'Welcome back!', signedUp: 'Account created ✓ Welcome!', loggedOut: 'You are logged out',
+    pwUpdated: 'Password updated ✓', welcome: 'Welcome back!', signedUp: 'Account created ✓ Welcome!', ctTitle: 'Contact us', ctSub: 'Questions, custom requests or offers? We reply by email.', ctMsgPh: 'Your message', ctSend: 'Send message', ctSent: 'Message sent ✓ We\'ll reply soon', ctErr: 'Could not send. Please try again shortly.', ctInvalid: 'Fill in name, a valid email and a message', loggedOut: 'You are logged out',
     authWrong: 'Wrong email or password', authExists: 'An account with this email already exists',
     authConfirm: 'Please confirm your email first (check your inbox)', pwShort: 'Password must be at least 8 characters',
     authRate: 'Too many attempts, please try again in a few minutes', authErr: 'Error:',
@@ -112,6 +112,7 @@ const I18N = {
 };
 
 let LANG = (() => {
+  try { const q = new URLSearchParams(location.search).get('lang'); if (q === 'it' || q === 'en') return q; } catch {}
   try { const s = localStorage.getItem('steval_lang'); if (s === 'it' || s === 'en') return s; } catch {}
   return (navigator.language || 'en').toLowerCase().startsWith('it') ? 'it' : 'en';
 })();

@@ -2,9 +2,10 @@
   "name": "steval",
   "private": true,
   "type": "module",
-  "description": "SteVal - negozio stampe 3D. Il sito è in web/, le funzioni server (foto) in netlify/functions.",
+  "description": "SteVal - negozio stampe 3D. Il sito \u00e8 in web/, le funzioni server (foto) in netlify/functions.",
   "dependencies": {
     "@aws-sdk/client-s3": "^3.700.0",
-    "@aws-sdk/s3-request-presigner": "^3.700.0"
+    "@aws-sdk/s3-request-presigner": "^3.700.0",
+    "nodemailer": "^6.9.16"
   }
 }

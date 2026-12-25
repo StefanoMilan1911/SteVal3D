@@ -172,12 +172,29 @@ $('#sendOrder').onclick = async () => {
   cart = []; saveCart(); renderCart(); closeAll();
   ['#oName', '#oEmail', '#oPhone', '#oNote'].forEach((s) => $(s).value = '');
   toast(t('orderSent'));
+  // avviso email all'admin (non contiene dati del cliente; se fallisce l'ordine è comunque salvato)
+  fetch('/.netlify/functions/notify-order', { method: 'POST' }).catch(() => {});
 };
+
+// ---------- modulo di contatto ----------
+$('#contactForm')?.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const name = $('#cName').value.trim(), email = $('#cEmail').value.trim(), message = $('#cMsg').value.trim();
+  if (!name || !/^\S+@\S+\.\S+$/.test(email) || message.length < 5) return toast(t('ctInvalid'));
+  const btn = $('#cSend'); btn.disabled = true;
+  try {
+    const r = await fetch('/.netlify/functions/contact', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ name, email, message, website: $('#cWeb').value }) });
+    if (!r.ok) throw new Error(r.status);
+    e.target.reset(); toast(t('ctSent'));
+  } catch { toast(t('ctErr')); }
+  btn.disabled = false;
+});
 
 // ---------- customer accounts (Neon Auth) ----------
 let user = null, isAdmin = false, authMode = 'in', authNote = '', resetToken = '';
 const firstName = () => (user?.user_metadata?.displayName || '').split(' ')[0] || (user?.email || '').split('@')[0];
-const siteRoot = () => new URL('./', location.href).href;
+// la lingua viaggia nel link di ritorno: l'email di Neon viene scritta nella lingua giusta
+const siteRoot = () => new URL('./?lang=' + LANG, location.href).href;
 
 async function refreshUser() {
   if (!sb) return;
