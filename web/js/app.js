@@ -264,10 +264,10 @@ async function submitAuth() {
     if (pw.length < 8) return setNote(t('pwShort'));
     const { data, error } = await sb.auth.signUp({ email, password: pw, options: { data: { displayName: val('aName') || email.split('@')[0] }, emailRedirectTo: siteRoot() } });
     // se Neon richiede la verifica email, la registrazione riesce ma non c'è ancora una sessione
-    if (error && /session/i.test((error.code || '') + (error.message || ''))) { authMode = 'in'; authNote = t('checkEmail'); return renderAuth(); }
+    if (error && /session/i.test((error.code || '') + (error.message || ''))) { authMode = 'in'; authNote = t('checkEmail'); renderAuth(); return toast(t('signedUp')); }
     if (error) return setNote(authMsg(error));
-    if (!data.session) { authMode = 'in'; authNote = t('checkEmail'); return renderAuth(); }
-    await refreshUser(); authMode = 'account'; authNote = ''; renderAuth();
+    if (!data.session) { authMode = 'in'; authNote = t('checkEmail'); renderAuth(); return toast(t('signedUp')); }
+    await refreshUser(); authMode = 'account'; authNote = ''; renderAuth(); toast(t('signedUp'));
   } else if (authMode === 'forgot') {
     const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: siteRoot() });
     if (error && /rate|too many/i.test(error.message || '')) return setNote(authMsg(error));

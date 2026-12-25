@@ -162,12 +162,15 @@ $('#pform').onsubmit = async (e) => {
   if (url && !/^https?:\/\//i.test(url)) return toast(t('a_errUrl'));
   const vars = cleanVariants();
   if (vars === null) return toast(t('a_errVar'));
-  $('#saveBtn').disabled = true;
+  const btn = $('#saveBtn'), btnLabel = btn.textContent;
+  btn.disabled = true;
   try {
     const uploaded = [];
     for (const f of newFiles) {
+      btn.textContent = `${t('a_uploading')} ${uploaded.length + 1}/${newFiles.length}…`;
       uploaded.push(await sb.uploadPhoto(f));
     }
+    btn.textContent = btnLabel;
     const kept = editing ? editing.images.filter((u) => !removeImages.includes(u)) : [];
     const row = {
       title: $('#title').value.trim(), title_en: $('#titleEn').value.trim(),
@@ -184,7 +187,7 @@ $('#pform').onsubmit = async (e) => {
     if (removeImages.length) await sb.deletePhotos(removeImages).catch((e) => console.warn(e));
     toast(t('a_saved')); resetForm(); await refresh();
   } catch (err) { console.error(err); toast(t('a_errPrefix') + (err.message || '')); }
-  $('#saveBtn').disabled = false;
+  btn.textContent = btnLabel; btn.disabled = false;
 };
 
 // ---------- lists ----------
