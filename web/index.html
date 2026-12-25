@@ -52,11 +52,12 @@
     <input class="f" id="cEmail" type="email" data-i18n-ph="emailPh" autocomplete="email" maxlength="120">
     <textarea class="f" id="cMsg" data-i18n-ph="ctMsgPh" maxlength="2000"></textarea>
     <input id="cWeb" name="website" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;opacity:0;height:0;width:0">
+    <p class="muted" style="font-size:12px;margin:0"><span data-i18n="privacyNote"></span> <a href="privacy.html" data-i18n="privacyLink"></a></p>
     <button class="btn" id="cSend" type="submit" data-i18n="ctSend"></button>
   </form>
 </section>
 
-<footer class="site"><div class="wrap" data-i18n="footer"></div></footer>
+<footer class="site"><div class="wrap"><span data-i18n="footer"></span> · <a href="privacy.html" data-i18n="privacyLink"></a></div></footer>
 
 <div class="overlay" id="overlay"></div>
 
@@ -79,6 +80,7 @@
     <input class="f" id="oEmail" type="email" data-i18n-ph="emailPh" autocomplete="email" maxlength="120">
     <input class="f" id="oPhone" data-i18n-ph="phonePh" autocomplete="tel" maxlength="30">
     <textarea class="f" id="oNote" data-i18n-ph="notePh" maxlength="1000"></textarea>
+    <p class="muted" style="font-size:12px;margin:8px 0"><span data-i18n="privacyNote"></span> <a href="privacy.html" data-i18n="privacyLink"></a></p>
     <button class="btn primary" id="sendOrder" data-i18n="sendOrder"></button>
     <small style="color:var(--muted)" data-i18n="orderNote"></small>
   </footer>

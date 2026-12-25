@@ -1,5 +1,5 @@
 // SteVal service worker: network first, cache as offline fallback (same-origin only)
-const CACHE = 'steval-v6';
+const CACHE = 'steval-v7';
 const SHELL = ['./', 'css/style.css', 'js/app.js', 'js/config.js', 'js/i18n.js', 'js/vendor/neon.js', 'js/backend.js', 'manifest.webmanifest', 'icons/icon.svg'];
 
 self.addEventListener('install', (e) => {
